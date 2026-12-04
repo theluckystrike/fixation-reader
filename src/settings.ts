@@ -66,7 +66,24 @@ export class FixationReaderSettingTab extends PluginSettingTab {
 			{ name: 'Enable fixation', desc: 'Bold word starts in Reading view.', control: { type: 'toggle', key: 'enabled', defaultValue: true } },
 			{ name: 'Fixation strength', desc: 'Share of letters to bold, from 0.2 to 0.7. The count rounds to the nearest letter.', control: { type: 'slider', key: 'strength', defaultValue: 0.5, min: 0.2, max: 0.7, step: 0.05 } },
 			{ name: 'Minimum word length', desc: 'Words with fewer letters stay unchanged, from 1 to 30.', control: { type: 'slider', key: 'minimum', defaultValue: 3, min: 1, max: 30, step: 1 } },
-			{ name: 'Pro catalog value', visible: () => !this.plugin.pro || proNoticeKind(this.plugin.pro) === 'pitch', render: (setting: Setting) => { setting.settingEl.empty(); renderProValueCard(setting.settingEl, { pluginId: 'fixation-reader', surface: 'settings', detail: PRO_UI.proSummary }); } }, ...(this.plugin.pro ? sponsorsSettingItems(this.plugin.pro, PRO_UI) : []),
+			{
+				name: 'Pro catalog value',
+				visible: () => !this.plugin.pro || proNoticeKind(this.plugin.pro) === 'pitch',
+				render: (setting: Setting) => {
+					setting.settingEl.empty();
+					renderProValueCard(setting.settingEl, {
+						pluginId: 'fixation-reader',
+						surface: 'settings',
+						detail: PRO_UI.proSummary,
+						proFeatures: [
+							'Highlight word starts directly inside Live Preview while you edit',
+							'Exclude specific vault folders, subfolders, and tags from fixation styling',
+							'Customize word start font weight, hex color, and word ending opacity',
+						],
+					});
+				},
+			},
+			...(this.plugin.pro ? sponsorsSettingItems(this.plugin.pro, PRO_UI) : []),
 			{ type: 'group', heading: 'Live Preview (Pro)', items: [
 				{ name: 'Enable in Live Preview', desc: 'Show word starts while you edit. Source mode stays unchanged.', control: { type: 'toggle', key: 'livePreview', defaultValue: false } },
 			] },
