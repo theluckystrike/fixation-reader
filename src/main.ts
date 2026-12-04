@@ -19,6 +19,7 @@ export default class FixationReaderPlugin extends Plugin {
 	private unloaded = false;
 
 	async onload(): Promise<void> {
+		this.unloaded = false;
 		// First: "What's new" reads its state before the settings load (packages/hello). It does not wait.
 		setupHello(this, WHATS_NEW);
 		await this.loadSettings();
@@ -36,10 +37,15 @@ export default class FixationReaderPlugin extends Plugin {
 		this.registerEvent(this.app.metadataCache.on('changed', (file) => this.onMetadataChanged(file.path)));
 		this.registerEvent(this.app.vault.on('rename', () => this.refreshViews()));
 		this.app.workspace.onLayoutReady(() => {
+			if (this.unloaded) return;
 			this.refreshViews();
 			void pro.refresh();
 			this.registerInterval(window.setInterval(() => { void pro.refresh(); }, 6 * 60 * 60 * 1000));
 		});
+	}
+
+	isUnloaded(): boolean {
+		return this.unloaded;
 	}
 
 	activeFor(path: string, frontmatter?: unknown): boolean {
@@ -48,6 +54,7 @@ export default class FixationReaderPlugin extends Plugin {
 	}
 	/** Redraw a note only when its rule result changes. A typing pause must not redraw each open editor. */
 	onMetadataChanged(path: string): void {
+		if (this.unloaded || !path) return;
 		const active = this.activeFor(path);
 		if (this.active.get(path) === active) return;
 		this.active.set(path, active);
@@ -55,11 +62,13 @@ export default class FixationReaderPlugin extends Plugin {
 	}
 	process(el: HTMLElement, ctx: MarkdownPostProcessorContext): void {
 		processSection(el, this.settings, !this.unloaded && this.activeFor(ctx.sourcePath, ctx.frontmatter as unknown), isPro());
-		if (!el.isConnected && el.querySelector('[data-fixation-reader]')) this.recheck(el, 10);
+		if (!this.unloaded && !el.isConnected && el.querySelector('[data-fixation-reader]')) this.recheck(el, 10);
 	}
 	/** Live Preview renders callouts and tables before it attaches them. Check the place again after the attach. */
 	private recheck(el: HTMLElement, tries: number): void {
+		if (this.unloaded || !el.win) return;
 		el.win.requestAnimationFrame(() => {
+			if (this.unloaded) return;
 			if (!el.isConnected) {
 				if (tries > 1) this.recheck(el, tries - 1);
 				return;
@@ -76,6 +85,7 @@ export default class FixationReaderPlugin extends Plugin {
 	async toggle(): Promise<void> { this.settings.enabled = !this.settings.enabled; await this.saveSettings(); }
 
 	refreshViews(path?: string): void {
+		if (this.unloaded) return;
 		if (!path) this.active.clear();
 		this.extensions.length = 0;
 		this.extensions.push(fixationExtension(this));
@@ -87,6 +97,8 @@ export default class FixationReaderPlugin extends Plugin {
 	/** Reading view keeps off-screen sections out of the DOM. Render each note again so those sections also lose their marks. */
 	onunload(): void {
 		this.unloaded = true;
+		this.active.clear();
+		this.extensions.length = 0;
 		resetPro();
 		this.app.workspace.iterateAllLeaves((leaf) => {
 			if (!(leaf.view instanceof MarkdownView)) return;

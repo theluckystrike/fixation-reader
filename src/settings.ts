@@ -26,15 +26,26 @@ function number(value: unknown, fallback: number, min: number, max: number): num
 
 export function normalizeSettings(saved: unknown): FixationReaderSettings {
 	const s = saved && typeof saved === 'object' ? saved as Partial<FixationReaderSettings> : {};
+	const trimmedColor = typeof s.color === 'string' ? s.color.trim() : '';
 	return {
 		enabled: typeof s.enabled === 'boolean' ? s.enabled : true,
 		strength: number(s.strength, 0.5, 0.2, 0.7),
 		minimum: Math.round(number(s.minimum, 3, 1, 30)),
 		livePreview: s.livePreview === true,
-		excludedFolders: typeof s.excludedFolders === 'string' ? s.excludedFolders.split('\n').map((v) => v.trim() ? normalizePath(v.trim()) : '').join('\n') : '',
-		excludedTags: typeof s.excludedTags === 'string' ? s.excludedTags : '',
+		excludedFolders: typeof s.excludedFolders === 'string'
+			? s.excludedFolders
+				.split(/\r?\n/)
+				.map((v) => {
+					const trimmed = v.trim().replace(/\\/g, '/');
+					if (!trimmed) return '';
+					const normalized = normalizePath(trimmed);
+					return normalized === '/' || normalized === '.' ? '' : normalized;
+				})
+				.join('\n')
+			: '',
+		excludedTags: typeof s.excludedTags === 'string' ? s.excludedTags.replace(/\r\n?/g, '\n') : '',
 		weight: Math.round(number(s.weight, 700, 400, 900)),
-		color: typeof s.color === 'string' && /^#[\da-f]{6}$/i.test(s.color) ? s.color : '',
+		color: /^#[\da-f]{6}$/i.test(trimmedColor) ? trimmedColor : '',
 		endingOpacity: number(s.endingOpacity, 1, 0.3, 1),
 	};
 }

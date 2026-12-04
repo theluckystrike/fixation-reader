@@ -8,7 +8,7 @@ import type FixationReaderPlugin from './main';
 
 /** Use the parser to keep Markdown code, math, bold, HTML and metadata free of marks. */
 export function editorMarks(view: EditorView, plugin: FixationReaderPlugin): DecorationSet {
-	if (!isPro() || !plugin.settings.livePreview || !view.state.field(editorLivePreviewField, false)) return Decoration.none;
+	if (plugin.isUnloaded?.() || !isPro() || !plugin.settings.livePreview || !view.state.field(editorLivePreviewField, false)) return Decoration.none;
 	const file = view.state.field(editorInfoField, false)?.file;
 	if (!file || !plugin.activeFor(file.path)) return Decoration.none;
 	const ranges = [];

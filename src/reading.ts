@@ -5,6 +5,7 @@ const SKIP = '.markdown-source-view, pre, code, strong, b, .math, .MathJax, mjx-
 
 /** Remove only the marks that this plugin made. Keep their text and child nodes. */
 export function clearSection(el: HTMLElement): void {
+	if (!el) return;
 	const parents = new Set<Node>();
 	for (const mark of Array.from(el.querySelectorAll('[data-fixation-reader]'))) {
 		const parent = mark.parentNode;
@@ -16,11 +17,17 @@ export function clearSection(el: HTMLElement): void {
 
 export function markStyle(s: FixationReaderSettings, pro: boolean, ending = false): string {
 	if (!pro) return '';
-	return ending ? `--fx-ending-opacity:${s.endingOpacity}` : `--fx-weight:${s.weight};--fx-color:${s.color || 'inherit'}`;
+	if (ending) {
+		const opacity = Number.isFinite(s.endingOpacity) ? Math.min(1, Math.max(0.3, s.endingOpacity)) : 1;
+		return `--fx-ending-opacity:${opacity}`;
+	}
+	const weight = Number.isFinite(s.weight) ? Math.round(Math.min(900, Math.max(400, s.weight))) : 700;
+	return `--fx-weight:${weight};--fx-color:${s.color || 'inherit'}`;
 }
 
 /** Walk this rendered section once. Do not read or write the Markdown file. */
 export function processSection(el: HTMLElement, s: FixationReaderSettings, active: boolean, pro: boolean): void {
+	if (!el) return;
 	clearSection(el);
 	if (!active || el.closest('.markdown-source-view') || el.closest(SKIP)) return;
 	const doc = el.ownerDocument;
